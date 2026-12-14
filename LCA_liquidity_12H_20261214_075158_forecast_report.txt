@@ -1,0 +1,325 @@
+﻿LCA FORECAST EVALUATION  (current model only; no interpolated or synthetic price path)
+Timeframe: 12H   Generated: 2026-12-14 07:52:09
+TimeBasis=D2   Horizons=3,6,12,24,48,96   Hmax=96   HorizonConfigConsistent=True
+ExportStateSource = in-memory fresh (no file read)   AppVersion=v295
+Points: 2556   complete at chosen horizon: 2535   incomplete (excluded): 21
+
+DEFINITIONS
+  D2 CONTRACT: tb = the break candle (signal confirmed at its Close; BreakTime maps to it by real raw-candle membership), te = tb+1 = entry candle (activated at its Open).
+  Ref = Close[tb] (SignalReference); ATR = ATR14[tb]; window = candles te .. tb+h (touches, Act, MaxAdverse, StopCover, labels); learner features use data up to Close[tb] only. Levels are NOT moved by the execution price.
+  CSV columns RefClose/BreakClose = Close[tb]; InBreakCandle = PreEntryTouch (informational, level inside [Low[tb],High[tb]]); TouchedAfterBreak = TouchedInHorizon; new: TimeBasis, RefTime, EntryOpen = Open[te], EntryGapATR = d*(Open[te]-Close[tb])/ATR[tb] (positive = worse execution), TouchedAtOpen, ActUpRaw_h/ActDnRaw_h (signed, unclipped).
+  ActUp(h) = max(0, max High - Ref)/ATR ; ActDn(h) = max(0, Ref - min Low)/ATR ; FavMove (=MFE) = excursion in the point's direction, AdvMove (=MAE of a trade) = the opposite excursion over the same window.
+  Q50/Q80 = quantiles of the model's own excursion histogram at creation time (walk-forward, older bars only); resolution 0.05 ATR; no interpolation.
+  err = Act - Q50 (ATR). ErrAbs=mean|err| (forecast error, NOT the adverse move), RMSE, Bias=mean err, Max=max|err|. Cov50/Cov80 = % of samples with Act <= Q50 / Q80 (ideal 50 / 80).
+  StopCover = % with AdvMove <= suggested stop (ideal ~80). P = PredictedProbPct, Hit = % touched within the chosen horizon.
+  Unconditional quantiles are the same for all points created on the same candle, so the per-horizon table uses one row per candle.
+  v293 NOTES: (a) CreatedAt = open time of the break candle (= candle t+1); t is the candle before it. (b) BE = entry price = Close of the break candle, i.e. inside the very first candle of the window: its 'touch' is mechanical (section 12), so BE is excluded from skill/calibration claims.
+      (c) BE and TP2 points exist only for trades whose TP1 was touched (TradeShape = 4), SL/TP1 exist for every trade: the sample composition depends on the future. 'SL+TP1' is the causal sample. (d) CSV precision raised to 6 decimals for AtrRatio, RangeRatio, Act*, Qc*; variant B is exported (QcB*, BkB).
+  Direction column in the CSV = break direction of the liquidity; PointSide = where the level lies relative to Ref (Up = above, Down = below). All FavMove/AdvMove/Cov tables use PointSide.
+
+DATA CHECK (same sample list as the CSV)
+  TimeBasis=D2; mapping=synthetic-membership (D2); liquidities=2802; mapped=2802; rows built=2556; rejected=8
+    rejected Warmup: 8
+  bad OHLC bars: 1 (first idx 3588 2026-12-14 01:00:00; last idx 3588 2026-12-14 01:00:00; ATR valid again from last bad + 15)
+  synthetic groups checked=705; group errors=0; raw candles outside any group=0
+    sample Warmup: Id=1 TradeId=587276576 BreakTime=2020-01-02 22:00:00
+    sample Warmup: Id=2 TradeId=587276576 BreakTime=2020-01-02 22:00:00
+    sample Warmup: Id=3 TradeId=587276576 BreakTime=2020-01-02 22:00:00
+    sample Warmup: Id=4 TradeId=587276576 BreakTime=2020-01-02 22:00:00
+    sample Warmup: Id=5 TradeId=252537575 BreakTime=2020-01-03 11:00:00
+    sample Warmup: Id=6 TradeId=252537575 BreakTime=2020-01-03 11:00:00
+    sample Warmup: Id=7 TradeId=252537575 BreakTime=2020-01-03 11:00:00
+    sample Warmup: Id=8 TradeId=252537575 BreakTime=2020-01-03 11:00:00
+  Act identity check (Act == max(0, ActRaw)): cells=30440; violations=0 (must be 0); ActRaw<0 cells=296 (informational: window stayed on one side of Ref)
+  CSV rows = 2556; complete at chosen horizon = 2535; Act values checked = 30440; negative Act values = 0 (must be 0); negative FavMove/AdvMove at chosen horizon = 0 (must be 0).
+
+SAMPLE SCOPE (v294): sections 1-11 and 13 use only SL and TP1 points (they exist for every trade at creation time). BE (entry price = Close of the break candle, touched mechanically at bar 1) is excluded from all prediction metrics.
+  TP2 exists only for trades whose TP1 was touched, so it is evaluated separately (2b), never mixed into unconditional numbers. Rows: all=2556, SL+TP1=1650, TP2=453, BE=453.
+
+1) PER HORIZON  (all directions; Q50/Q80 vs actual max excursion)
+Horizon Side      n ErrAbs   RMSE   Bias    Max  Cov50  Cov80
+     3  High    636  0.53   0.76   0.21   4.74   48.3   80.2
+     3  Low     636  0.63   1.00   0.31   6.46   47.6   78.3
+     3  DirAcc   548  54.6%
+     6  High    636  0.82   1.15   0.32   7.19   46.9   78.6
+     6  Low     636  0.89   1.43   0.43   8.54   47.0   78.3
+     6  DirAcc   636  53.5%
+    12  High    634  1.31   1.96   0.50  11.19   50.5   78.7
+    12  Low     634  1.37   2.10   0.76   9.49   45.9   76.3
+    12  DirAcc   634  52.1%
+    24  High    634  2.08   2.93   0.86  12.78   48.4   74.6
+    24  Low     634  1.80   2.60   0.81  11.08   48.6   77.1
+    24  DirAcc   624  54.5%
+    48  High    629  3.46   5.11   1.69  20.43   48.8   77.1
+    48  Low     629  2.43   3.27   1.01  13.40   49.1   78.9
+    48  DirAcc   616  53.7%
+    96  High    624  5.70   8.02   2.94  38.56   45.4   75.3
+    96  Low     624  3.02   3.82   0.66  12.80   52.4   80.8
+    96  DirAcc   615  53.8%
+
+2) BY POINT TYPE  (at the point's chosen horizon; Act/Q = excursion in the point's direction)
+Group              n  compl    P%   Hit% ErrAbs   RMSE   Bias  Cov50  Cov80 StopCov  AdvMove(avg)
+SL                 825    819  54.1   51.9  1.93   3.06   0.64   53.0   81.6     76.1        3.72
+TP1                825    816  57.0   59.9  2.18   3.49   1.15   45.2   76.0     80.8        2.96
+
+2b) TP2 CONDITIONAL ON TP1 (separate, outcome-selected sample: TP2 rows exist only for trades whose TP1 was touched; probabilities are measured from the break, so they are NOT conditional estimates)
+Group              n  compl    P%   Hit% ErrAbs   RMSE   Bias  Cov50  Cov80 StopCov  AdvMove(avg)
+TP2 (cond.)        453    447  65.0   75.2  4.43   6.60   3.84   24.2   66.2     91.3        3.48
+
+3) BY POINT SIDE (Up = level above price, Down = below)
+Group              n  compl    P%   Hit% ErrAbs   RMSE   Bias  Cov50  Cov80 StopCov  AdvMove(avg)
+Up                 825    821  56.6   56.9  2.14   3.68   1.00   49.3   77.1     79.3        2.50
+Down               825    814  54.4   54.9  1.98   2.82   0.78   48.9   80.5     77.5        4.19
+
+4) BY PREDICTED PROBABILITY
+Group              n  compl    P%   Hit% ErrAbs   RMSE   Bias  Cov50  Cov80 StopCov  AdvMove(avg)
+<50%               580    565  39.9   57.5  1.98   3.21   1.00   46.0   78.2     82.1        3.07
+50-60%             445    445  55.1   52.6  1.87   2.85   0.62   53.3   79.8     75.5        3.69
+60-70%             365    365  64.6   55.3  2.19   3.47   1.00   49.9   77.3     77.8        3.36
+70-80%             184    184  74.3   58.7  2.34   3.89   1.02   49.5   79.9     76.1        3.03
+80-90%              66     66  83.9   63.6  2.53   3.75   1.13   39.4   78.8     81.8        3.55
+90-100%             10     10  91.8   30.0  1.60   1.79  -0.84   70.0  100.0     40.0        6.74
+
+5) BY DISTANCE (ATR)
+Group              n  compl    P%   Hit% ErrAbs   RMSE   Bias  Cov50  Cov80 StopCov  AdvMove(avg)
+0-0.5                0      0
+0.5-1               90     89  52.0   52.8  0.67   0.90   0.13   52.8   85.4     85.4        1.15
+1-2                934    930  55.5   55.4  1.66   2.46   0.66   49.9   79.4     78.1        2.64
+2-4                592    582  56.2   57.6  2.72   4.04   1.25   47.6   77.0     78.0        4.56
+>=4                 34     34  54.7   50.0  5.22   8.35   2.94   44.1   76.5     76.5        7.45
+
+6) BY CHOSEN HORIZON (bars)
+Group              n  compl    P%   Hit% ErrAbs   RMSE   Bias  Cov50  Cov80 StopCov  AdvMove(avg)
+3 bars               7      7  44.5   57.1  0.64   0.83   0.31   42.9   71.4     71.4        0.96
+6 bars              96     96  52.7   53.1  0.64   0.86   0.15   52.1   84.4     85.4        1.11
+12 bars            366    363  54.1   52.6  1.20   1.75   0.38   52.3   82.4     77.1        1.99
+24 bars            640    636  55.8   55.8  1.95   2.80   0.79   49.2   76.7     76.3        2.95
+48 bars            394    390  57.4   58.5  2.63   3.88   1.16   48.5   80.0     81.3        4.38
+96 bars            147    143  55.1   59.4  4.17   6.21   2.42   40.6   72.0     79.0        7.29
+
+7) WHERE THE MODEL IS STRONGER / WEAKER  (groups above with >= 30 complete samples; ranked by |P - Hit|, i.e. calibration gap in points)
+  Best calibrated:
+    6) 24 bars             gap 0.0 pts  (n=636)
+    5) 1-2                 gap 0.1 pts  (n=930)
+    3) Up                  gap 0.3 pts  (n=821)
+    6) 6 bars              gap 0.4 pts  (n=96)
+  Weakest calibrated:
+    4) 80-90%              gap 20.3 pts  (n=66)
+    4) <50%                gap 17.6 pts  (n=565)
+    4) 70-80%              gap 15.6 pts  (n=184)
+    4) 60-70%              gap 9.3 pts  (n=365)
+
+8) STOP-LOSS CALIBRATION (walk-forward): before = model stop (unconditional q80 of the adverse move), after = before x StopMult
+   StopMult = 80th percentile of past (AdvMove / before-stop) over SL points whose horizon had ALREADY completed when the point was created
+   (last 600 per horizon bucket 3-6 / 12-24 / 48-96 bars, min 80 samples, else all buckets, else x1 = warm-up). Only SL points are adjusted; other types are shown unchanged.
+   SimR = idealised check: entry Close[t], target = the level, risk = stop, stop first if both touched in one candle, time-out exit at the chosen horizon close. NOT the S9 rules.
+   Before/after comparisons use only samples with a learned multiplier (warm-up excluded) so both columns cover identical samples.
+   SL warm-up samples excluded: 86 of 819
+
+Group                n  Cov(bef) Cov(aft) | stop med/mean ATR bef    aft | mult mean | win% bef  aft | avgR bef    aft | sumR bef     aft | medRR bef  aft
+SL                    733     75.9     77.8 |      4.40/ 5.16   4.78/ 5.50 |     1.07 |    57.6  57.6 |  -0.076 -0.078 |    -56.0   -57.1 |      0.39 0.38
+TP1                   816     80.8     80.8 |      4.10/ 5.10   4.10/ 5.10 |     1.00 |    65.4  65.4 |   0.024  0.024 |     19.8    19.8 |      0.41 0.41
+
+SL only, by horizon bucket / side / time order (thirds):
+SL near 3-6            54     81.5     81.5 |      1.90/ 1.91   2.03/ 2.04 |     1.07 |    66.7  66.7 |   0.101  0.087 |      5.4     4.7 |      0.50 0.46
+SL mid 12-24          424     75.7     79.2 |      4.05/ 3.82   4.28/ 4.17 |     1.09 |    55.9  56.1 |  -0.074 -0.070 |    -31.3   -29.8 |      0.42 0.39
+SL far 48-96          255     74.9     74.5 |      7.05/ 8.08   7.05/ 8.43 |     1.04 |    58.4  58.0 |  -0.118 -0.126 |    -30.2   -32.0 |      0.34 0.34
+SL side Up            339     80.5     82.6 |      3.80/ 3.92   4.22/ 4.19 |     1.08 |    60.2  60.2 |   0.015  0.010 |      5.1     3.3 |      0.48 0.44
+SL side Down          394     71.8     73.6 |      5.15/ 6.23   5.51/ 6.62 |     1.06 |    55.3  55.3 |  -0.155 -0.153 |    -61.1   -60.4 |      0.34 0.32
+SL time 1/3           244     80.7     82.8 |      4.35/ 4.81   4.72/ 4.94 |     1.04 |    59.8  59.8 |  -0.024 -0.024 |     -5.8    -5.9 |      0.40 0.39
+SL time 2/3           244     73.0     74.6 |      4.35/ 5.26   4.78/ 5.43 |     1.05 |    58.2  57.8 |  -0.089 -0.090 |    -21.6   -22.0 |      0.40 0.38
+SL time 3/3           245     73.9     75.9 |      4.80/ 5.42   5.22/ 6.12 |     1.13 |    54.7  55.1 |  -0.117 -0.119 |    -28.6   -29.2 |      0.36 0.33
+
+SL stop distribution (ATR), n=733:   p10    p25    p50    p75    p90
+  before                         2.65   3.30   4.40   6.40   8.50
+  after                          2.94   3.59   4.78   6.33   9.43
+  StopMult                       0.95   1.03   1.09   1.12   1.15
+
+9) CONDITIONAL QUANTILES (stage 3, walk-forward). Baseline Q50/Q80 above are unchanged; conditional ones are an extra evaluation layer.
+   Event = candle on which liquidity was created. For each horizon, past events enter a rolling window (last 1500) only after their horizon is complete (t+h <= now).
+   Variant A: condition on AtrRatio of candle t (ATR[t] / mean ATR of the last 100 bars). Variant B: condition on (High-Low)/ATR of the creation candle.
+   Groups = terciles of the past window; group quantile (nearest rank) if >= 60 past events in the group, else all-events quantile, else none (excluded).
+   Both variants are reported with NO selection between them. Pin50/Pin80 = mean pinball loss (proper scoring rule for quantiles, lower = better): tau*(a-q) if a>=q else (1-tau)*(q-a).
+   Rows use one candle per creation time and only candles where baseline, A and B all exist (identical samples).
+
+9a) PER HORIZON AND SIDE
+Horizon/Side/Variant            n  Cov50  Cov80  ErrAbs   Pin50   Pin80
+  3 High baseline             536   48.1   80.0   0.542   0.271   0.234
+  3 High cond A               536   47.8   75.9   0.548   0.274   0.242
+  3 High cond B               536   48.7   77.4   0.547   0.273   0.238
+  3 Low  baseline             536   48.1   78.2   0.631   0.315   0.300
+  3 Low  cond A               536   51.3   78.9   0.637   0.319   0.304
+  3 Low  cond B               536   50.6   79.1   0.635   0.317   0.295
+  6 High baseline             535   46.0   78.3   0.829   0.415   0.355
+  6 High cond A               535   47.1   76.8   0.839   0.419   0.365
+  6 High cond B               535   47.1   78.3   0.836   0.418   0.358
+  6 Low  baseline             535   47.1   78.7   0.875   0.437   0.414
+  6 Low  cond A               535   51.4   78.1   0.879   0.440   0.416
+  6 Low  cond B               535   52.5   79.1   0.876   0.438   0.409
+ 12 High baseline             533   49.0   77.1   1.369   0.684   0.615
+ 12 High cond A               533   46.0   74.5   1.394   0.697   0.640
+ 12 High cond B               533   46.5   74.3   1.381   0.691   0.623
+ 12 Low  baseline             533   46.5   77.7   1.299   0.650   0.612
+ 12 Low  cond A               533   49.9   81.1   1.318   0.659   0.615
+ 12 Low  cond B               533   49.0   81.6   1.300   0.650   0.618
+ 24 High baseline             533   45.8   72.4   2.206   1.103   1.010
+ 24 High cond A               533   43.2   73.0   2.253   1.126   1.035
+ 24 High cond B               533   44.1   73.5   2.224   1.112   1.008
+ 24 Low  baseline             533   49.9   79.2   1.735   0.868   0.793
+ 24 Low  cond A               533   54.4   81.2   1.788   0.894   0.804
+ 24 Low  cond B               533   53.7   82.4   1.750   0.875   0.798
+ 48 High baseline             528   46.4   73.5   3.697   1.848   1.842
+ 48 High cond A               528   40.3   72.0   3.752   1.876   1.923
+ 48 High cond B               528   41.5   72.5   3.730   1.865   1.874
+ 48 Low  baseline             528   51.5   82.2   2.271   1.136   1.021
+ 48 Low  cond A               528   58.5   83.3   2.402   1.201   0.995
+ 48 Low  cond B               528   58.1   85.8   2.376   1.188   1.061
+ 96 High baseline             508   43.7   73.0   5.900   2.950   2.631
+ 96 High cond A               508   42.9   71.3   5.832   2.916   2.585
+ 96 High cond B               508   41.7   71.3   5.863   2.932   2.634
+ 96 Low  baseline             508   53.9   81.9   2.919   1.460   1.209
+ 96 Low  cond A               508   60.0   83.7   2.933   1.466   1.144
+ 96 Low  cond B               508   60.4   82.9   2.970   1.485   1.231
+
+9b) POOLED OVER ALL HORIZONS AND SIDES  (Pin change vs baseline in %, negative = better)
+Variant                         n  Cov50  Cov80  ErrAbs   Pin50   Pin80   dPin50%  dPin80%
+baseline                     6346   48.0   77.7   2.000   1.000   0.910      0.0      0.0
+cond A (AtrRatio)            6346   49.4   77.5   2.026   1.013   0.913      1.3      0.3
+cond B (range/ATR)           6346   49.5   78.2   2.018   1.009   0.919      0.9      1.0
+
+9c) COVERAGE BY VOLATILITY REGIME (pooled; regime = tercile of the observed ratio in this export; Cov50/Cov80 of baseline vs conditional; ideal 50/80)
+Variant/regime                  n   base50 base80   cond50 cond80
+A AtrRatio   low            2070    44.9   73.5     50.6   77.2
+A AtrRatio   mid            2006    47.6   79.3     48.4   78.3
+A AtrRatio   high           2270    51.2   80.1     49.1   77.0
+B range/ATR  low            2122    50.2   81.0     51.6   80.1
+B range/ATR  mid            2116    47.0   77.0     48.1   77.9
+B range/ATR  high           2108    46.7   75.0     48.7   76.6
+
+9d) STABILITY OVER TIME (pooled, thirds of creation time): Cov50/Cov80 baseline vs cond A vs cond B
+Third        n   base50 base80    A50   A80    B50   B80
+1/3      1304     46.9   82.4   48.3  83.7   48.5  84.0
+2/3      2544     48.3   77.7   49.3  76.7   49.6  77.2
+3/3      2498     48.3   75.3   50.1  75.0   49.9  76.2
+
+9e) BY PREDICTED PROBABILITY THRESHOLD and BY POINT TYPE (point's own chosen horizon and direction; Cov50/Cov80 baseline vs cond A vs cond B)
+Group              n   base50 base80    A50   A80    B50   B80
+P >= 50%            893     50.4   78.7   53.1  80.1   53.8  79.1
+P >= 60%            518     48.3   78.4   51.7  80.7   52.7  79.0
+P >= 70%            207     47.8   81.6   52.7  82.1   52.2  80.2
+P >= 80%             54     51.9   92.6   57.4  92.6   53.7  88.9
+P >= 90%              9     77.8  100.0   77.8 100.0   77.8 100.0
+SL                  684     52.8   82.0   56.4  82.6   55.6  82.7
+TP1                 682     45.3   75.2   45.9  75.2   47.7  75.8
+
+10) DIRECTION TEST ON IDENTICAL SAMPLES: predicted side = side with larger Q50; actual = side with larger realised excursion.
+    An event is used only if the actual is not tied AND baseline, A and B all have non-NaN, non-tied predictions (so all three are scored on exactly the same events). 50% = no skill. Block-bootstrap p-values: see the offline supplement.
+Horizon  n_common  base%   A%     B%    dA-base(pp)  dB-base(pp)   Wilson95 base          Wilson95 A             Wilson95 B
+    3        448    54.5   47.1   47.8        -7.4         -6.7   [49.8,59.0]   [42.5,51.7]   [43.2,52.4]
+    6        535    53.6   50.5   49.2        -3.2         -4.5   [49.4,57.8]   [46.2,54.7]   [44.9,53.4]
+   12        533    52.5   45.6   46.7        -6.9         -5.8   [48.3,56.7]   [41.4,49.8]   [42.5,51.0]
+   24        524    55.5   49.6   51.3        -5.9         -4.2   [51.3,59.7]   [45.4,53.9]   [47.1,55.6]
+   48        515    56.9   51.8   50.3        -5.0         -6.6   [52.6,61.1]   [47.5,56.1]   [46.0,54.6]
+   96        500    57.2   58.8   57.6        +1.6         +0.4   [52.8,61.5]   [54.4,63.0]   [53.2,61.9]
+
+11) NEXT-LEVEL ORDER TEST (path between liquidity points): at each creation candle take the nearest level above and the nearest below.
+    Prediction = the level with larger FcP24 (probability of touching within 24 bars). Actual = which level is touched first within 24 bars (BarsToTouch; same-bar ties and no-touch pairs excluded).
+    Compared with the naive rule 'nearest level is touched first'. Incomplete windows (t+24 beyond data) excluded.
+    v293: 11a uses only SL and TP1 levels (they exist for every trade at creation time = causal sample). 11b is the previous definition (all level types) kept for comparison: it contains BE (touched by construction) and outcome-selected BE/TP2 rows, so its accuracy is NOT evidence of skill.
+11a) CAUSAL SAMPLE: candidate levels = SL and TP1 only
+    candles with both sides: 637; incomplete: 3; neither touched in 24 bars: 41; same-bar ties: 2; usable pairs: 591
+Filter                  n  P24rule%  [95% CI]        nearest%  upFirst%
+all pairs               591     55.7  [51.6, 59.6]      44.3     56.2
+|dP24| >= 0.1           251     51.8  [45.6, 57.9]      48.6     51.8
+|dP24| >= 0.2            15     53.3  [30.1, 75.2]      46.7     53.3
+|dP24| >= 0.3             2      0.0  [0.0, 65.8]     100.0      0.0
+|dP24| >= 0.4             0
+max P24 >= 0.5          522     56.9  [52.6, 61.1]      43.7     56.9
+max P24 >= 0.6          407     55.8  [50.9, 60.5]      44.5     55.8
+max P24 >= 0.7          186     54.3  [47.1, 61.3]      46.8     54.3
+max P24 >= 0.8           40     60.0  [44.6, 73.7]      40.0     60.0
+max P24 >= 0.9            0
+
+11b) PREVIOUS DEFINITION (all level types, includes BE/TP2) - for comparison only
+    candles with both sides: 637; incomplete: 3; neither touched in 24 bars: 19; same-bar ties: 10; usable pairs: 605
+Filter                  n  P24rule%  [95% CI]        nearest%  upFirst%
+all pairs               605     78.5  [75.1, 81.6]      77.2     22.5
+|dP24| >= 0.1           458     84.9  [81.4, 87.9]      88.2     11.6
+|dP24| >= 0.2           321     97.8  [95.6, 98.9]      98.1      1.9
+|dP24| >= 0.3           238     97.9  [95.2, 99.1]      98.3      1.7
+|dP24| >= 0.4           122     98.4  [94.2, 99.5]      98.4      1.6
+max P24 >= 0.5          580     80.2  [76.7, 83.2]      77.8     22.1
+max P24 >= 0.6          531     82.5  [79.0, 85.5]      80.8     19.0
+max P24 >= 0.7          434     90.6  [87.4, 93.0]      87.1     12.9
+max P24 >= 0.8          364     97.3  [95.0, 98.5]      95.3      4.7
+max P24 >= 0.9          345     98.8  [97.1, 99.5]      98.8      1.2
+
+12) BE AND SAMPLE-COMPOSITION DIAGNOSTICS
+   BE points: 453; touched at bar 1: 428; price == Close of the break candle: 453  (BE = entry price; its touch is mechanical).
+   Type    n   price inside break-candle range %   touched at bar 1 %
+   SL      825               14.9                      2.9
+   TP1     825                0.7                      3.8
+   BE      453              100.0                     94.5
+   TP2     453                0.0                      0.9
+   Sample composition: touched-within-horizon % by trade shape (2 = SL,TP1 only; 4 = SL,TP1,BE,TP2). BE/TP2 exist only after TP1 was touched.
+   Shape  Type     n   touched %
+       2  SL      370      91.6
+       2  TP1     367      18.3
+       4  SL      453      19.9
+       4  TP1     453      94.0
+       4  BE      453      98.2
+       4  TP2     452      75.4
+   Label shift: touched % with the original definition vs. the causal one (Ref'=Close[t+1], window t+2..t+1+h). Probabilities are unchanged (still from Close[t]).
+   Type     n   original %  after-break %  labels changed %
+   SL      823       52.1          52.1              0.0
+   TP1     820       60.1          60.1              0.0
+   TP2     452       75.4          75.4              0.0
+   Calibration / Brier / ECE per type. BE and TP2 are shown but flagged (mechanical / outcome-selected); 'SL+TP1' is the causal sample; 'ALL w/o BE' excludes BE.
+   Group              n   pred%   obs%   gap(pp)   Brier   climat.  skill    ECE(pts)
+   SL                  823    54.0   52.1     -1.9   0.2709   0.2495  -0.086     12.7
+   TP1                 820    56.9   60.1     +3.2   0.2692   0.2398  -0.123     14.7
+   SL+TP1 (causal)    1643    55.4   56.1     +0.7   0.2701   0.2463  -0.097     12.0
+   TP2 (selected)      452    64.8   75.4    +10.6   0.2191   0.1853  -0.183     15.0
+   ALL w/o BE         2095    57.5   60.3     +2.8   0.2591   0.2394  -0.082     10.7
+   BE (mechanical)     453    97.7   98.2     +0.5   0.0176   0.0173  -0.017      0.5
+   Per probability bin, ALL w/o BE:
+     P 0-50%           659    39.5   59.6    +20.2   0.2890   0.2407  -0.201     20.2
+     P 50-60%          519    55.1   56.8     +1.7   0.2491   0.2453  -0.015      1.7
+     P 60-70%          443    64.8   58.9     -5.9   0.2471   0.2420  -0.021      5.9
+     P 70-80%          308    74.6   65.6     -9.0   0.2321   0.2257  -0.028      9.0
+     P 80-90%          142    84.0   67.6    -16.4   0.2479   0.2190  -0.132     16.4
+     P 90-100%          24    91.6   66.7    -25.0   0.2861   0.2222  -0.288     25.0
+
+13) TEMPORAL STABILITY OF BASELINE / A / B: 4 consecutive periods with equal numbers of events (walk-forward values; unit = event x horizon x side with all three quantiles available).
+    Effective sample sizes and block-bootstrap CIs (events overlap in time) are in the offline supplement; here n counts raw observations.
+Period      n_obs   base50 base80    A50   A80    B50   B80   dPin%A  dPin%B
+1/4        668     48.1   83.2   49.9  85.8   49.9  85.8     -1.2    -1.2
+2/4       1908     46.2   76.0   47.6  75.6   47.7  75.5      0.0    +1.0
+3/4       1908     49.5   80.4   50.4  78.9   50.7  80.8     +3.4    +3.2
+4/4       1862     48.3   74.7   50.1  75.0   49.8  75.6     +0.1    -0.3
+
+Note: this is an honest replay over the loaded candles only (older bars only at each point). Samples are not independent (neighbouring points overlap in time), so small differences between groups are not significant.
+
+14) TRADE PERFORMANCE (analysis only; D2 contract; no costs/slippage; model results are NOT fill prices)
+  BreakEven setting used = ON (LiquidityRules.BreakEvenAfterTp1; global setting, not per-trade); R model: SL=-1; TP1 then BE=+0.5; TP2=+1.5; volume split 50% at TP1 / 50% second exit.
+  Entry: signal reference E_s = Close[tb]; activation at Open[te] (E_x); levels built from E_s are not moved; SL and TP1 in the same candle -> SL first; touches from te only (break candle excluded).
+  Trades with SL and TP1 rows mapped: 907; unmapped/invalid: 0
+    category AmbiguousA: 68
+    category AmbiguousB: 6
+    category AmbiguousC: 1
+    category EntryBeyondTP1: 3
+    category GapThroughSL: 2
+    category GapThroughStop2: 3
+    category Open: 2
+    category Valid: 822
+  R_sig (categories GapThroughSL, EntryBeyondTP1/2, GapThroughStop2, Valid; model values): n=829; mean=0.0338; sum=28.00
+  R_exec (Valid only; denominator r_x = d*(E_x-S)): n=822; mean=0.0318; sum=26.14
+  R_exec_planRisk (Valid only; denominator r_s = |E_s-S|): n=822; mean=0.0371; sum=30.53
+  Valid exits: SL 411, BE 179, TP2 232; SL&TP1 same candle (SL first): 2
+  R_sig sensitivity (model values; M1: BE result fixed at +0.5R when BE is ON, M2: second-half stop = BE): kept n=829, ambiguous excluded k=75, open o=2
+    ambiguous outcome set per excluded trade = {0.5, +1.5}; open set = {-1, 0.5, +1.5}: mean R_sig in [0.0701, 0.1584]
+    SL-first reversal (2 same-candle SL&TP1 trades each -1 -> [0.5, +1.5]): [0.0734, 0.1639]
+    NO bound is claimed for R_exec / R_exec_planRisk (excluded categories and gap fills are not bounded by the model).
+  Entry gap EntryGapR = d*(E_x-E_s)/r_s (positive = worse): n=907; mean=-0.0047; median=0.0000; P5=-0.102; P95=0.082; adverse>0.1R: 4.0%
+  Block size for the block-bootstrap CI (computed offline from *_trade_performance.csv): 30 days; CI procedure per plan section 11.
+  GapThroughStop2 = second-half stop exit whose candle opened beyond the stop (model result kept in R_sig; real fill price unknowable from OHLC; excluded from R_exec).
